@@ -1,0 +1,10 @@
+/* History page: the chart with a column of min/avg/max stats beside it. */
+.hist-card { display: grid; grid-template-columns: minmax(0, 1fr) 200px; }
+.hist-stats { border-left: 1px solid var(--line); padding: 18px 20px; display: grid; align-content: start; gap: 12px; }
+.hist-stats div { display: flex; justify-content: space-between; font-size: 0.9rem; }
+.hist-stats b { font-weight: 600; }
+
+@media (max-width: 960px) {
+  .hist-card { grid-template-columns: 1fr; }
+  .hist-stats { border-left: 0; border-top: 1px solid var(--line); grid-template-columns: repeat(3, 1fr); }
+}

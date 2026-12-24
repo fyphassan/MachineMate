@@ -1,0 +1,47 @@
+/* Maintenance page: the status tiles, the task cards, the template picker, and the modal
+   used by the add/edit and mark-done dialogs. */
+.m-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.m-tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; display: grid; gap: 2px; }
+.m-tile .n { font-size: 1.7rem; font-weight: 700; font-family: var(--mono); letter-spacing: -0.02em; }
+.m-tile.overdue .n { color: var(--crit); }
+.m-tile.due .n { color: var(--warn); }
+.m-tile.ok .n { color: var(--ok); }
+.m-tile .l { font-size: 0.82rem; color: var(--muted); }
+.mtask { border-left: 4px solid var(--line-strong); }
+.mtask.overdue { border-left-color: var(--crit); }
+.mtask.due { border-left-color: var(--warn); }
+.mtask.ok { border-left-color: var(--ok); }
+.mtask-body { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding: 16px 20px; align-items: start; }
+.mtask-name { font-weight: 600; font-size: 1.02rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mtask-desc { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+.mtask-headline { font-weight: 600; margin-top: 8px; }
+.mtask-headline.overdue { color: var(--crit); }
+.mtask-headline.due { color: var(--warn); }
+.mtask-cond { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+.mtask-cond .reads { font-family: var(--mono); color: var(--ink); }
+.mtask-meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+.mtask-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+/* modal (add / edit a task, mark done, choose a template) */
+.modal-back { position: fixed; inset: 0; background: rgba(10, 12, 14, 0.5); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal { width: min(560px, 100%); max-height: 90vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-lg); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.modal-body { padding: 18px 20px; display: grid; gap: 16px; }
+.modal-foot { display: flex; justify-content: space-between; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+textarea.input { height: auto; min-height: 72px; padding: 9px 11px; resize: vertical; font: inherit; }
+
+/* template picker */
+.tpl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tpl-card { text-align: left; display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); cursor: pointer; }
+.tpl-card:hover { border-color: var(--accent); background: var(--hover); }
+.tpl-card:disabled { opacity: 0.6; cursor: default; }
+.tpl-name { font-weight: 600; }
+.tpl-desc { font-size: 0.84rem; color: var(--muted); }
+.tpl-count { font-size: 0.82rem; font-weight: 600; color: var(--accent-strong); margin-top: 4px; }
+
+@media (max-width: 640px) {
+  .m-summary { grid-template-columns: repeat(2, 1fr); }
+  .mtask-body { grid-template-columns: 1fr; }
+  .mtask-actions { justify-content: flex-start; }
+  .tpl-grid { grid-template-columns: 1fr; }
+}

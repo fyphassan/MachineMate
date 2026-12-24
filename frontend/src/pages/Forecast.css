@@ -1,0 +1,22 @@
+/* Forecast page: the split card with the verdict/facts on the left and the chart on the right. */
+.fc-card { display: grid; grid-template-columns: 260px minmax(0, 1fr); }
+.fc-side { padding: 20px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.fc-verdict { font-weight: 600; line-height: 1.35; }
+.fc-verdict.ok { color: var(--ok); }
+.fc-verdict.warning { color: var(--warn); }
+.fc-verdict.critical { color: var(--crit); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.88rem; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; text-align: right; font-weight: 500; }
+.chart-pad { padding: 14px 12px 8px 0; min-width: 0; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--ink); }
+.legend i.dash { border-top: 2px dashed var(--signal); }
+.legend i.band { height: 10px; border: 0; background: var(--signal-soft); }
+.legend i.warn { border-top: 1px dashed var(--warn); }
+.legend i.crit { border-top: 1px dashed var(--crit); }
+
+@media (max-width: 960px) {
+  .fc-card { grid-template-columns: 1fr; }
+  .fc-side { border-right: 0; border-bottom: 1px solid var(--line); }
+}

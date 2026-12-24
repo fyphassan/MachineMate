@@ -1,0 +1,47 @@
+# Render blueprint for the MachineMate backend.
+# On Render: New + → "Blueprint", pick this repo, and Render reads this file.
+# It creates one free web service from the backend/ folder. Fill in the secret
+# values (marked sync:false) in the Render dashboard after it's created.
+services:
+  - type: web
+    name: machinemate-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      # Stops the mongodb-memory-server package downloading a ~100 MB binary at
+      # build time. We always use MongoDB Atlas in production, so it's not needed.
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      # Keep the simulator ON for the demo so there is live data to show.
+      - key: SIMULATOR
+        value: "true"
+      # Render generates these random secrets once and keeps them.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEVICE_KEY
+        generateValue: true
+      - key: SMTP_PORT
+        value: "587"
+      # Set these yourself in the dashboard (they are secrets or depend on your URLs):
+      - key: MONGO_URI          # your Atlas connection string
+        sync: false
+      - key: APP_USERNAME       # the admin login you want
+        sync: false
+      - key: APP_PASSWORD       # the admin password you want
+        sync: false
+      - key: CORS_ORIGIN        # your Vercel URL, e.g. https://machinemate.vercel.app
+        sync: false
+      - key: SMTP_HOST          # smtp.gmail.com (optional, for email)
+        sync: false
+      - key: SMTP_USER          # your Gmail address (optional)
+        sync: false
+      - key: SMTP_PASS          # your Gmail app password (optional)
+        sync: false
+      - key: MAIL_FROM          # usually the same Gmail address (optional)
+        sync: false
+      - key: RESET_EMAIL        # where password-reset codes go (optional)
+        sync: false

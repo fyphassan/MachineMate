@@ -1,0 +1,28 @@
+/* Dashboard page: the status banner and the small forecast list.
+   (The KPI cards and limit rail are shared components and live in index.css.) */
+
+/* status banner */
+.banner { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+.banner-icon { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.banner-icon .icon { width: 22px; height: 22px; }
+.banner.ok .banner-icon { background: var(--ok-soft); color: var(--ok); }
+.banner.warning .banner-icon { background: var(--warn-soft); color: var(--warn); }
+.banner.critical .banner-icon { background: var(--crit-soft); color: var(--crit); }
+.banner.signal .banner-icon { background: var(--signal-soft); color: var(--signal); }
+.banner.idle .banner-icon { background: var(--hover); color: var(--muted); }
+.banner-title { font-size: 1.08rem; font-weight: 600; }
+.banner-sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; display: flex; gap: 14px; flex-wrap: wrap; }
+.banner-actions { margin-left: auto; display: flex; gap: 8px; }
+
+/* forecast list on the dashboard */
+.fc-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 13px 20px; border-top: 1px solid var(--line); }
+.fc-row:first-child { border-top: 0; }
+.fc-row .v { font-size: 0.85rem; }
+.fc-row .v.ok { color: var(--ok); }
+.fc-row .v.warning { color: var(--warn); }
+.fc-row .v.critical { color: var(--crit); }
+
+@media (max-width: 640px) {
+  .banner { flex-wrap: wrap; }
+  .banner-actions { margin-left: 0; }
+}

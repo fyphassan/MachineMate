@@ -1,0 +1,24 @@
+/* Reports page: the date-range card and the grid of report cards with their download buttons. */
+.btn.ghost { height: 34px; padding: 0 13px; font-size: 0.86rem; background: var(--surface); border-color: var(--line-strong); }
+.btn.ghost:hover { background: var(--hover); }
+.btn.ghost .icon { width: 15px; height: 15px; }
+
+.range-card { display: flex; align-items: flex-end; gap: 16px; padding: 16px 20px; flex-wrap: wrap; }
+.range-card .field { gap: 5px; }
+.range-card .range-dash { color: var(--muted); padding-bottom: 9px; }
+.range-warn { color: var(--warn); font-size: 0.84rem; padding-bottom: 9px; }
+
+.report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.report-card { display: flex; gap: 16px; padding: 18px 20px; align-items: flex-start; }
+.report-icon { flex: none; width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; background: rgba(255, 159, 28, 0.14); color: var(--accent); }
+.report-icon .icon { width: 20px; height: 20px; }
+.report-body { flex: 1 1 auto; min-width: 0; }
+.report-body h2 { font-size: 0.98rem; font-weight: 650; margin-bottom: 4px; }
+.report-body p { line-height: 1.45; }
+.report-actions { display: flex; flex-direction: column; gap: 8px; flex: none; }
+
+@media (max-width: 560px) {
+  .report-card { flex-wrap: wrap; }
+  .report-actions { flex-direction: row; width: 100%; }
+  .report-actions .btn { flex: 1; }
+}
