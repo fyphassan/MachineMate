@@ -40,6 +40,14 @@ export const config = {
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
   },
+  // Email (Resend HTTP API). Works from hosts that block outbound SMTP (e.g. Render).
+  // When RESEND_API_KEY is set, email is sent via Resend's HTTPS API instead of SMTP.
+  resend: {
+    apiKey: process.env.RESEND_API_KEY || '',
+    // Must be a Resend-verified sender. The onboarding address works for testing and
+    // delivers to your own account email; verify a domain to email any recipient.
+    from: process.env.RESEND_FROM || 'MachineMate <onboarding@resend.dev>',
+  },
   mail: {
     from: process.env.MAIL_FROM || process.env.SMTP_USER || '',
     to: process.env.ALERT_EMAIL_TO || '',

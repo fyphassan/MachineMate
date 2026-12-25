@@ -13,7 +13,11 @@ const lastSent = new Map()
 
 let transporter = null
 
-export const emailConfigured = () => !!(config.smtp.host && config.smtp.user && config.smtp.pass)
+export const emailConfigured = () =>
+  !!(config.resend.apiKey || (config.smtp.host && config.smtp.user && config.smtp.pass))
+
+// The sender address for whichever provider is active.
+const activeFrom = () => (config.resend.apiKey ? config.resend.from : (config.mail.from || config.smtp.user))
 
 function getTransporter() {
   if (transporter) return transporter
@@ -39,32 +43,59 @@ async function recipients() {
   return [...new Set(list)]
 }
 
-// Send one email to a single named address (used for the password-reset code). Returns true if sent.
-export async function sendDirect(to, { subject, text, html }) {
-  const t = getTransporter()
-  if (!t || !to) return false
-  try {
-    await t.sendMail({ from: config.mail.from || config.smtp.user, to, subject, text, html })
-    return true
-  } catch (err) {
-    console.error('[email] direct send failed:', err.message)
-    return false
+// Low-level delivery via the active provider: Resend's HTTPS API when configured (works from
+// hosts that block SMTP, like Render), otherwise SMTP. Never throws — logs and returns false on
+// any failure, so an email problem can never break a caller or crash the server.
+async function deliver({ to, bcc, subject, text, html }) {
+  const from = activeFrom()
+  if (config.resend.apiKey) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${config.resend.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from,
+          to: Array.isArray(to) ? to : [to],
+          ...(bcc && bcc.length ? { bcc } : {}),
+          subject, text, html,
+        }),
+        signal: AbortSignal.timeout(15_000),
+      })
+      if (!res.ok) {
+        console.error('[email] resend failed:', res.status, (await res.text().catch(() => '')).slice(0, 200))
+        return false
+      }
+      return true
+    } catch (err) {
+      console.error('[email] resend error:', err.message)
+      return false
+    }
   }
-}
-
-// Send one email to all contacts (as bcc, so they don't see each other). Returns true if sent.
-async function send({ subject, text, html }) {
   const t = getTransporter()
   if (!t) return false
-  const to = await recipients()
-  if (!to.length) return false
   try {
-    await t.sendMail({ from: config.mail.from || config.smtp.user, to: config.mail.from || config.smtp.user, bcc: to, subject, text, html })
+    await t.sendMail({ from, to, bcc, subject, text, html })
     return true
   } catch (err) {
     console.error('[email] send failed:', err.message)
     return false
   }
+}
+
+// Send one email to a single named address (used for the password-reset code). Returns true if sent.
+export async function sendDirect(to, msg) {
+  if (!emailConfigured() || !to) return false
+  return deliver({ to, ...msg })
+}
+
+// Send one email to all contacts. On SMTP they are bcc'd (so they don't see each other);
+// on Resend they go in To. Returns true if sent.
+async function send(msg) {
+  if (!emailConfigured()) return false
+  const to = await recipients()
+  if (!to.length) return false
+  if (config.resend.apiKey) return deliver({ to, ...msg })
+  return deliver({ to: activeFrom(), bcc: to, ...msg })
 }
 
 const frame = (title, color, lines, message) => `<div style="font-family:Arial,sans-serif;max-width:520px">
@@ -101,7 +132,7 @@ export function alertPasses({ type, alert }, notify, now = Date.now()) {
 
 async function onAlert(event) {
   try {
-    if (!getTransporter()) return
+    if (!emailConfigured()) return
     let notify = null
     try {
       notify = (await getMain()).notify
@@ -139,7 +170,7 @@ export function maintenanceDecision(task) {
 
 let runningMaint = false
 async function runMaintenanceNotifications() {
-  if (runningMaint || !getTransporter()) return
+  if (runningMaint || !emailConfigured()) return
   runningMaint = true
   try {
     const { machineName, enabled, tasks } = await statusesForNotify()
@@ -173,5 +204,5 @@ export function startNotifier() {
   // Check maintenance shortly after startup, then every 15 minutes.
   setTimeout(runMaintenanceNotifications, 30_000)
   setInterval(runMaintenanceNotifications, 15 * 60_000)
-  console.log(`[email] emails on (from ${config.mail.from || config.smtp.user})`)
+  console.log(`[email] emails on via ${config.resend.apiKey ? 'Resend' : 'SMTP'} (from ${activeFrom()})`)
 }
