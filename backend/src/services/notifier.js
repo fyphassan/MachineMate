@@ -23,6 +23,11 @@ function getTransporter() {
     port: config.smtp.port,
     secure: config.smtp.secure,
     auth: { user: config.smtp.user, pass: config.smtp.pass },
+    // Fail fast instead of hanging when the SMTP host is unreachable
+    // (e.g. hosts that block outbound SMTP ports).
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   })
   return transporter
 }
@@ -38,8 +43,13 @@ async function recipients() {
 export async function sendDirect(to, { subject, text, html }) {
   const t = getTransporter()
   if (!t || !to) return false
-  await t.sendMail({ from: config.mail.from || config.smtp.user, to, subject, text, html })
-  return true
+  try {
+    await t.sendMail({ from: config.mail.from || config.smtp.user, to, subject, text, html })
+    return true
+  } catch (err) {
+    console.error('[email] direct send failed:', err.message)
+    return false
+  }
 }
 
 // Send one email to all contacts (as bcc, so they don't see each other). Returns true if sent.
@@ -48,8 +58,13 @@ async function send({ subject, text, html }) {
   if (!t) return false
   const to = await recipients()
   if (!to.length) return false
-  await t.sendMail({ from: config.mail.from || config.smtp.user, to: config.mail.from || config.smtp.user, bcc: to, subject, text, html })
-  return true
+  try {
+    await t.sendMail({ from: config.mail.from || config.smtp.user, to: config.mail.from || config.smtp.user, bcc: to, subject, text, html })
+    return true
+  } catch (err) {
+    console.error('[email] send failed:', err.message)
+    return false
+  }
 }
 
 const frame = (title, color, lines, message) => `<div style="font-family:Arial,sans-serif;max-width:520px">
@@ -85,17 +100,22 @@ export function alertPasses({ type, alert }, notify, now = Date.now()) {
 }
 
 async function onAlert(event) {
-  if (!getTransporter()) return
-  let notify = null
   try {
-    notify = (await getMain()).notify
-  } catch {
-    /* no machine yet */
-  }
-  if (!alertPasses(event, notify)) return
-  if (await send(composeEmail(event.alert))) {
-    lastSent.set(`${event.alert.id}:${event.alert.level}`, Date.now())
-    console.log(`[email] sent alert "${event.alert.message.slice(0, 60)}…"`)
+    if (!getTransporter()) return
+    let notify = null
+    try {
+      notify = (await getMain()).notify
+    } catch {
+      /* no machine yet */
+    }
+    if (!alertPasses(event, notify)) return
+    if (await send(composeEmail(event.alert))) {
+      lastSent.set(`${event.alert.id}:${event.alert.level}`, Date.now())
+      console.log(`[email] sent alert "${event.alert.message.slice(0, 60)}…"`)
+    }
+  } catch (err) {
+    // An email problem must never crash the server or stop monitoring.
+    console.error('[email] alert notify failed:', err.message)
   }
 }
 
