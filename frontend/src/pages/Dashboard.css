@@ -26,3 +26,32 @@
   .banner { flex-wrap: wrap; }
   .banner-actions { margin-left: 0; }
 }
+
+/* machine health score (ring + breakdown) */
+.health-card { display: flex; align-items: center; gap: 28px; padding: 22px 26px; flex-wrap: wrap; }
+.health-ring { position: relative; width: 124px; height: 124px; flex: none; }
+.health-ring svg { width: 124px; height: 124px; }
+.health-num { position: absolute; inset: 0; display: grid; place-items: center; }
+.health-num strong { font-family: var(--mono); font-size: 2.5rem; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); line-height: 1; }
+.health-num small { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 0.64rem; color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; }
+.health-num .health-dash { font-size: 2.2rem; color: var(--faint); }
+.health-info { flex: 1 1 180px; min-width: 0; }
+.health-info h2 { font-size: 0.8rem; font-weight: 700; color: var(--faint); text-transform: none; }
+.health-label { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+.health-label.ok { color: var(--ok); }
+.health-label.warning { color: var(--warn); }
+.health-label.critical { color: var(--crit); }
+.health-label.idle { color: var(--muted); }
+.health-reasons { color: var(--muted); font-size: 0.9rem; margin-top: 6px; line-height: 1.4; }
+.health-breakdown { flex: 0 1 250px; min-width: 190px; display: grid; gap: 11px; padding-left: 26px; border-left: 1px solid var(--line); align-self: stretch; align-content: center; }
+.hb-row { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+.hb-row .icon { width: 15px; height: 15px; color: var(--faint); }
+.hb-name { color: var(--ink); }
+.hb-state { margin-left: auto; font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+.hb-state.ok { color: var(--ok); }
+.hb-state.warning { color: var(--warn); }
+.hb-state.critical { color: var(--crit); }
+@media (max-width: 640px) {
+  .health-card { gap: 18px; }
+  .health-breakdown { flex-basis: 100%; border-left: 0; border-top: 1px solid var(--line); padding-left: 0; padding-top: 14px; }
+}

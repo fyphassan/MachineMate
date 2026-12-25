@@ -49,11 +49,98 @@ function verdict(f, t) {
   return { tone: 'ok', text: 'Stays inside limits' }
 }
 
-function MaintenanceCard() {
-  const m = useLoad(() => api.maintenance(), [])
-  useInterval(m.reload, 30_000)
-  if (!m.data) return null
-  const { summary, runningHours, tasks } = m.data
+// A single 0–100 "machine health" score: start at 100 and take points off for readings that
+// are over their limits and for maintenance that is due or overdue. Pure, so it is easy to explain.
+function healthScore(machine, reading, summary) {
+  if (machine.status === 'stopped') return { score: null, label: 'Stopped', tone: 'idle', reasons: [] }
+  if (!reading || Date.now() - reading.ts > 60_000) return { score: null, label: 'No data', tone: 'idle', reasons: [] }
+  let score = 100
+  const reasons = []
+  for (const k of METRIC_KEYS) {
+    const lvl = levelOf(reading[k], machine.thresholds[k])
+    if (lvl === 'critical') {
+      score -= 25
+      reasons.push(`${METRICS[k].label} critical`)
+    } else if (lvl === 'warning') {
+      score -= 10
+      reasons.push(`${METRICS[k].label} high`)
+    }
+  }
+  if (summary) {
+    score -= summary.overdue * 10 + summary.due * 3
+    if (summary.overdue) reasons.push(`${summary.overdue} task${summary.overdue > 1 ? 's' : ''} overdue`)
+    else if (summary.due) reasons.push(`${summary.due} due soon`)
+  }
+  score = Math.max(0, Math.min(100, Math.round(score)))
+  const tone = score >= 85 ? 'ok' : score >= 60 ? 'warning' : 'critical'
+  const label = score >= 85 ? 'Healthy' : score >= 60 ? 'Needs watching' : 'Needs attention'
+  return { score, label, tone, reasons }
+}
+
+function HealthCard({ machine, reading, summary }) {
+  const h = healthScore(machine, reading, summary)
+  const R = 52
+  const C = 2 * Math.PI * R
+  const color = { ok: 'var(--ok)', warning: 'var(--warn)', critical: 'var(--crit)', idle: 'var(--faint)' }[h.tone]
+  const offset = h.score === null ? C : C * (1 - h.score / 100)
+  const live = reading && Date.now() - reading.ts <= 60_000 && machine.status === 'running'
+  return (
+    <section className="card health-card">
+      <div className="health-ring">
+        <svg viewBox="0 0 120 120" width="120" height="120">
+          <circle cx="60" cy="60" r={R} fill="none" stroke="var(--line)" strokeWidth="10" />
+          <circle
+            cx="60"
+            cy="60"
+            r={R}
+            fill="none"
+            stroke={color}
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeDasharray={C}
+            strokeDashoffset={offset}
+            transform="rotate(-90 60 60)"
+            style={{ transition: 'stroke-dashoffset .6s ease' }}
+          />
+        </svg>
+        <div className="health-num">
+          {h.score === null ? <span className="health-dash">—</span> : <strong>{h.score}</strong>}
+          {h.score !== null && <small>out of 100</small>}
+        </div>
+      </div>
+      <div className="health-info">
+        <h2>Machine health</h2>
+        <div className={`health-label ${h.tone}`}>{h.label}</div>
+        <div className="health-reasons">
+          {h.reasons.length ? h.reasons.join(' · ') : h.score === null ? 'A live score appears while the machine is running.' : 'All readings normal and maintenance on track.'}
+        </div>
+      </div>
+      <div className="health-breakdown">
+        {METRIC_KEYS.map(k => {
+          const lvl = live ? levelOf(reading[k], machine.thresholds[k]) : 'idle'
+          return (
+            <div key={k} className="hb-row">
+              <span className={`dot ${lvl}`} />
+              <span className="hb-name">{METRICS[k].label}</span>
+              <span className={`hb-state ${lvl}`}>{live ? { ok: 'Normal', warning: 'High', critical: 'Critical' }[lvl] : '—'}</span>
+            </div>
+          )
+        })}
+        <div className="hb-row">
+          <Icon name="wrench" />
+          <span className="hb-name">Maintenance</span>
+          <span className={`hb-state ${summary?.overdue ? 'critical' : summary?.due ? 'warning' : 'ok'}`}>
+            {!summary ? '—' : summary.overdue ? `${summary.overdue} overdue` : summary.due ? `${summary.due} due soon` : 'On track'}
+          </span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function MaintenanceCard({ data }) {
+  if (!data) return null
+  const { summary, runningHours, tasks } = data
   const attention = tasks.filter(t => t.enabled && t.status !== 'ok').slice(0, 4)
   return (
     <section className="card">
@@ -99,11 +186,13 @@ export default function Dashboard() {
   const fc = useLoad(() => api.forecast(), [])
   const day = useLoad(() => api.readings('24h'), [])
   const alerts = useLoad(() => api.alerts({ status: 'open', limit: 5 }), [])
+  const maint = useLoad(() => api.maintenance(), [])
   const [metric, setMetric] = useState('temperature')
   const [live, setLive] = useState(null)
 
   useInterval(fc.reload, 60_000)
   useInterval(day.reload, 120_000)
+  useInterval(maint.reload, 30_000)
 
   useEffect(() => {
     if (alertTick) alerts.reload()
@@ -164,6 +253,8 @@ export default function Dashboard() {
             </button>
           </div>
         </section>
+
+        <HealthCard machine={machine} reading={reading} summary={maint.data?.summary} />
 
         <div className="grid grid-3">
           {METRIC_KEYS.map(k => {
@@ -318,7 +409,7 @@ export default function Dashboard() {
           </section>
         </div>
 
-        <MaintenanceCard />
+        <MaintenanceCard data={maint.data} />
       </div>
     </main>
   )
