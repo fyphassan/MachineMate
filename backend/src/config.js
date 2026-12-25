@@ -40,6 +40,15 @@ export const config = {
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
   },
+  // Email (Brevo HTTP API). Works from hosts that block SMTP (e.g. Render), and its free tier
+  // can send to ANY recipient once a single sender email is verified — no domain needed.
+  // Takes priority over Resend/SMTP when BREVO_API_KEY is set.
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY || '',
+    from: process.env.BREVO_FROM || process.env.MAIL_FROM || process.env.SMTP_USER || '',
+    fromName: process.env.BREVO_FROM_NAME || 'MachineMate',
+  },
+
   // Email (Resend HTTP API). Works from hosts that block outbound SMTP (e.g. Render).
   // When RESEND_API_KEY is set, email is sent via Resend's HTTPS API instead of SMTP.
   resend: {

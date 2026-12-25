@@ -14,10 +14,14 @@ const lastSent = new Map()
 let transporter = null
 
 export const emailConfigured = () =>
-  !!(config.resend.apiKey || (config.smtp.host && config.smtp.user && config.smtp.pass))
+  !!(config.brevo.apiKey || config.resend.apiKey || (config.smtp.host && config.smtp.user && config.smtp.pass))
+
+// True when a cloud HTTP email API (Brevo or Resend) is in use, as opposed to SMTP.
+const usingApi = () => !!(config.brevo.apiKey || config.resend.apiKey)
 
 // The sender address for whichever provider is active.
-const activeFrom = () => (config.resend.apiKey ? config.resend.from : (config.mail.from || config.smtp.user))
+const activeFrom = () =>
+  config.brevo.apiKey ? config.brevo.from : config.resend.apiKey ? config.resend.from : (config.mail.from || config.smtp.user)
 
 function getTransporter() {
   if (transporter) return transporter
@@ -48,6 +52,29 @@ async function recipients() {
 // any failure, so an email problem can never break a caller or crash the server.
 async function deliver({ to, bcc, subject, text, html }) {
   const from = activeFrom()
+  if (config.brevo.apiKey) {
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': config.brevo.apiKey, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({
+          sender: { email: config.brevo.from, name: config.brevo.fromName },
+          to: (Array.isArray(to) ? to : [to]).map(email => ({ email })),
+          ...(bcc && bcc.length ? { bcc: bcc.map(email => ({ email })) } : {}),
+          subject, textContent: text, htmlContent: html,
+        }),
+        signal: AbortSignal.timeout(15_000),
+      })
+      if (!res.ok) {
+        console.error('[email] brevo failed:', res.status, (await res.text().catch(() => '')).slice(0, 200))
+        return false
+      }
+      return true
+    } catch (err) {
+      console.error('[email] brevo error:', err.message)
+      return false
+    }
+  }
   if (config.resend.apiKey) {
     try {
       const res = await fetch('https://api.resend.com/emails', {
@@ -94,7 +121,7 @@ async function send(msg) {
   if (!emailConfigured()) return false
   const to = await recipients()
   if (!to.length) return false
-  if (config.resend.apiKey) return deliver({ to, ...msg })
+  if (usingApi()) return deliver({ to, ...msg })
   return deliver({ to: activeFrom(), bcc: to, ...msg })
 }
 
@@ -204,5 +231,5 @@ export function startNotifier() {
   // Check maintenance shortly after startup, then every 15 minutes.
   setTimeout(runMaintenanceNotifications, 30_000)
   setInterval(runMaintenanceNotifications, 15 * 60_000)
-  console.log(`[email] emails on via ${config.resend.apiKey ? 'Resend' : 'SMTP'} (from ${activeFrom()})`)
+  console.log(`[email] emails on via ${config.brevo.apiKey ? 'Brevo' : config.resend.apiKey ? 'Resend' : 'SMTP'} (from ${activeFrom()})`)
 }
