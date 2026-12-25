@@ -79,13 +79,15 @@ async function avgOver(machineId, metric, spanMs, now) {
 
 // Compare a recent average with the machine's 7-day normal. Triggered when it is clearly higher.
 async function evaluateCondition(machineId, condition, now) {
+  // Always carry the condition's own fields (metric etc.) so the UI can label it.
+  const base = { metric: condition.metric, windowHours: condition.windowHours, abovePct: condition.abovePct }
   const [recent, normal] = await Promise.all([
     avgOver(machineId, condition.metric, condition.windowHours * 3_600_000, now),
     avgOver(machineId, condition.metric, 7 * DAY, now),
   ])
-  if (recent === null || normal === null || normal <= 0) return { triggered: false, recent: null, normal: null, overPct: null }
+  if (recent === null || normal === null || normal <= 0) return { ...base, triggered: false, recent: null, normal: null, overPct: null }
   const overPct = ((recent - normal) / normal) * 100
-  return { triggered: overPct >= condition.abovePct, recent: round(recent), normal: round(normal), overPct: round(overPct, 0) }
+  return { ...base, triggered: overPct >= condition.abovePct, recent: round(recent), normal: round(normal), overPct: round(overPct, 0) }
 }
 
 // ---------- shaping ----------

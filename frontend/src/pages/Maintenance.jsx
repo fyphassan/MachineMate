@@ -252,7 +252,7 @@ function TaskCard({ task, onEdit, onDone, onDelete, busy }) {
           </div>
           <div className="mtask-desc">{task.description}</div>
           {task.enabled && <div className={`mtask-headline ${task.status}`}>{task.statusHeadline}</div>}
-          {c && (
+          {c && METRICS[c.metric] && (
             <div className="mtask-cond">
               <Icon name={c.metric} />
               <span>
