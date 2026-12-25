@@ -248,56 +248,6 @@ export const TEMPLATES = {
       { name: 'Check wiring and terminals', intervalDays: 90, condition: curr(1, 25) },
     ],
   },
-  ac_motor: {
-    label: 'AC motor',
-    description: 'Bearings, cooling, lubrication and insulation.',
-    tasks: [
-      { name: 'Lubricate bearings', intervalHours: 1500 },
-      { name: 'Check bearings for wear', intervalHours: 2000, condition: vib(6, 30) },
-      { name: 'Clean cooling fan and fins', intervalDays: 60, condition: temp(24, 8) },
-      { name: 'Check wiring and insulation', intervalDays: 180 },
-    ],
-  },
-  pump: {
-    label: 'Pump',
-    description: 'Seal, bearings, leaks and overload.',
-    tasks: [
-      { name: 'Check for leaks', intervalDays: 30 },
-      { name: 'Inspect mechanical seal', intervalDays: 90 },
-      { name: 'Check bearings', intervalHours: 2000, condition: vib(6, 30) },
-      { name: 'Check for overload', intervalDays: 60, condition: curr(1, 20) },
-    ],
-  },
-  conveyor: {
-    label: 'Conveyor',
-    description: 'Belt, rollers, lubrication and drive.',
-    tasks: [
-      { name: 'Lubricate chain and rollers', intervalDays: 15 },
-      { name: 'Check belt tension and tracking', intervalDays: 30 },
-      { name: 'Check drive bearings', intervalHours: 1500, condition: vib(6, 25) },
-      { name: 'Check drive motor temperature', intervalDays: 60, condition: temp(24, 10) },
-    ],
-  },
-  gearbox: {
-    label: 'Gearbox',
-    description: 'Oil, bearings and temperature.',
-    tasks: [
-      { name: 'Check oil level and condition', intervalDays: 30 },
-      { name: 'Change oil', intervalHours: 2000 },
-      { name: 'Check bearings and gears', intervalHours: 1000, condition: vib(6, 25) },
-      { name: 'Check running temperature', intervalDays: 60, condition: temp(24, 10) },
-    ],
-  },
-  generic: {
-    label: 'General machine',
-    description: 'A basic set that suits most machines.',
-    tasks: [
-      { name: 'General inspection', intervalDays: 30 },
-      { name: 'Lubrication', intervalHours: 500 },
-      { name: 'Check vibration', intervalHours: 1000, condition: vib(6, 30) },
-      { name: 'Check running temperature', intervalDays: 60, condition: temp(24, 10) },
-    ],
-  },
 }
 
 export function listTemplates() {

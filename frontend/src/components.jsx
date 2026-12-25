@@ -137,10 +137,10 @@ export function Sidebar({ onSignOut, openAlerts, maintenanceDue, onNavigate }) {
   ]
   return (
     <aside className="sidebar">
-      <div className="side-brand">
+      <NavLink to="/" end className="side-brand" onClick={onNavigate} style={{ textDecoration: 'none' }} title="Go to dashboard">
         <Logo />
         MachineMate
-      </div>
+      </NavLink>
       <nav aria-label="Main">
         {groups.map(([label, items]) => (
           <div key={label} className="side-group">
@@ -186,7 +186,7 @@ export function Sidebar({ onSignOut, openAlerts, maintenanceDue, onNavigate }) {
             <br />
             <small>Signed in</small>
           </span>
-          <button className="icon-btn" onClick={onSignOut} aria-label="Sign out" title="Sign out">
+          <button className="icon-btn" onClick={() => { if (window.confirm('Sign out of MachineMate?')) onSignOut() }} aria-label="Sign out" title="Sign out">
             <Icon name="logout" />
           </button>
         </div>
@@ -218,13 +218,15 @@ export function Topbar({ onMenu }) {
       </button>
       {machine && (
         <div className="machine-chip">
-          <span className="m-ic">
-            <Icon name="machine" />
-          </span>
-          <span style={{ minWidth: 0 }}>
-            <div className="m-name">{machine.name}</div>
-            <div className="m-loc">{machine.location || 'No location set'}</div>
-          </span>
+          <NavLink to="/" end aria-label="Go to dashboard" title="Go to dashboard" style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>
+            <span className="m-ic">
+              <Icon name="machine" />
+            </span>
+            <span style={{ minWidth: 0 }}>
+              <div className="m-name">{machine.name}</div>
+              <div className="m-loc">{machine.location || 'No location set'}</div>
+            </span>
+          </NavLink>
           <span className={`state-pill ${level}`}>
             <span className={`dot ${level}`} />
             {word}
